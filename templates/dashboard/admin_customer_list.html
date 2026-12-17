@@ -1,0 +1,204 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Customers{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Customers</h1>
+        <p class="text-secondary small mb-0">Approve new registrations, inspect ticket history, and manage customer accounts.</p>
+    </div>
+    <a href="{% url 'dashboard:admin_customer_create' %}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+        <i class="bi bi-person-plus"></i> Create Customer
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="sh-card p-3">
+            <div class="text-secondary small">Total Customers</div>
+            <div class="fs-4 fw-bold">{{ total_customers }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="?status=pending" class="text-decoration-none">
+            <div class="sh-card p-3 {% if pending_customers %}border-warning{% endif %}">
+                <div class="text-secondary small">Pending Approval</div>
+                <div class="fs-4 fw-bold text-warning-emphasis">{{ pending_customers }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sh-card p-3">
+            <div class="text-secondary small">Approved &amp; Active</div>
+            <div class="fs-4 fw-bold text-success">{{ active_customers }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sh-card p-3">
+            <div class="text-secondary small">Inactive / Rejected</div>
+            <div class="fs-4 fw-bold text-secondary">{{ inactive_customers }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="sh-card">
+    <div class="p-3 border-bottom">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by name, email, or company...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All accounts</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending approval</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Approved &amp; active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive / rejected</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+                {% if query or status_filter != 'all' %}
+                    <a href="{% url 'dashboard:admin_customer_list' %}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    {% if customers %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Customer</th>
+                    <th>Company</th>
+                    <th>Tickets</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th class="text-end pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cust in customers %}
+                <tr>
+                    <td class="ps-4">
+                        <a href="{% url 'dashboard:admin_customer_detail' cust.id %}" class="fw-semibold text-decoration-none d-block">
+                            {{ cust.display_name }}
+                        </a>
+                        <div class="text-secondary small">{{ cust.email }}</div>
+                    </td>
+                    <td class="small text-secondary">{{ cust.company_name|default:"—" }}</td>
+                    <td class="small">{{ cust.ticket_count }}</td>
+                    <td>
+                        {% if not cust.is_active %}
+                            <span class="badge text-bg-secondary bg-opacity-10 text-secondary border">Inactive</span>
+                        {% elif not cust.is_approved %}
+                            <span class="badge text-bg-warning">Pending Approval</span>
+                        {% else %}
+                            <span class="badge text-bg-success bg-opacity-10 text-success border border-success border-opacity-25">Active</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-secondary">{{ cust.date_joined|date:"M d, Y" }}</td>
+                    <td class="text-end pe-4">
+                        <div class="d-inline-flex gap-2">
+                            <a href="{% url 'dashboard:admin_customer_detail' cust.id %}" class="btn btn-sm btn-outline-primary">
+                                History
+                            </a>
+                            {% if cust.is_active and not cust.is_approved %}
+                                <form method="post" action="{% url 'dashboard:admin_customer_approve' cust.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-lg"></i> Approve
+                                    </button>
+                                </form>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#toggleCustomerModal"
+                                        data-cust-name="{{ cust.display_name }}"
+                                        data-action-url="{% url 'dashboard:admin_customer_reject' cust.id %}"
+                                        data-action-label="Reject">
+                                    Reject
+                                </button>
+                            {% else %}
+                                <button type="button"
+                                        class="btn btn-sm {% if cust.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#toggleCustomerModal"
+                                        data-cust-name="{{ cust.display_name }}"
+                                        data-action-url="{% url 'dashboard:admin_customer_toggle_active' cust.id %}"
+                                        data-action-label="{% if cust.is_active %}Deactivate{% else %}Activate{% endif %}">
+                                    {% if cust.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/pagination.html" %}
+    {% else %}
+    <div class="p-5 text-center">
+        <div class="text-secondary mb-2"><i class="bi bi-people fs-1"></i></div>
+        <h2 class="h5 fw-semibold mb-1">No customers found</h2>
+        <p class="text-secondary small mb-3">Try adjusting your search or create a customer account manually.</p>
+        <a href="{% url 'dashboard:admin_customer_create' %}" class="btn btn-primary btn-sm">Create Customer</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Confirmation Modal -->
+<div class="modal fade" id="toggleCustomerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold" id="toggleCustomerModalTitle">Confirm Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0 small text-secondary" id="toggleCustomerModalBody"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" id="toggleCustomerForm">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm" id="toggleCustomerConfirmBtn">Confirm</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const modal = document.getElementById("toggleCustomerModal");
+    if (!modal) return;
+    modal.addEventListener("show.bs.modal", (event) => {
+        const trigger = event.relatedTarget;
+        const custName = trigger.getAttribute("data-cust-name");
+        const actionUrl = trigger.getAttribute("data-action-url");
+        const actionLabel = trigger.getAttribute("data-action-label");
+
+        document.getElementById("toggleCustomerModalTitle").textContent = `${actionLabel} Customer Account`;
+        let bodyText = "";
+        if (actionLabel === "Reject") {
+            bodyText = `Are you sure you want to reject "${custName}"? Their account will remain inactive and they will not be able to sign in.`;
+        } else if (actionLabel === "Deactivate") {
+            bodyText = `Are you sure you want to deactivate "${custName}"? They will not be able to sign in until reactivated.`;
+        } else {
+            bodyText = `Are you sure you want to activate "${custName}"? They will regain portal access immediately.`;
+        }
+        document.getElementById("toggleCustomerModalBody").textContent = bodyText;
+        document.getElementById("toggleCustomerForm").setAttribute("action", actionUrl);
+        document.getElementById("toggleCustomerConfirmBtn").textContent = actionLabel;
+    });
+});
+</script>
+{% endblock %}

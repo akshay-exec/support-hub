@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block layout %}
+<div class="sh-shell">
+    <!-- Desktop Administrator Sidebar -->
+    <aside class="sh-sidebar sh-sidebar--admin d-none d-lg-flex">
+        <div class="p-4 border-bottom border-secondary border-opacity-25 d-flex align-items-center justify-content-between">
+            <a href="{% url 'dashboard:admin_home' %}" class="text-decoration-none d-flex align-items-center gap-2 text-white">
+                <span class="rounded-2 bg-primary text-white p-1 px-2 d-inline-flex">
+                    <i class="bi bi-shield-check"></i>
+                </span>
+                <span class="fw-bold fs-5">Support Hub</span>
+            </a>
+            <span class="badge text-bg-primary">Admin</span>
+        </div>
+        <nav class="p-3 flex-grow-1 d-flex flex-column gap-1">
+            <a href="{% url 'dashboard:admin_home' %}" class="sh-nav-link {% if request.resolver_match.url_name == 'admin_home' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> Overview
+            </a>
+            <a href="{% url 'dashboard:admin_analytics' %}" class="sh-nav-link {% if request.resolver_match.url_name == 'admin_analytics' %}active{% endif %}">
+                <i class="bi bi-bar-chart-line"></i> Analytics
+            </a>
+            <a href="{% url 'tickets:admin_list' %}" class="sh-nav-link {% if request.resolver_match.app_name == 'tickets' %}active{% endif %}">
+                <i class="bi bi-inboxes"></i> All Tickets
+            </a>
+            <a href="{% url 'applications:admin_list' %}" class="sh-nav-link {% if request.resolver_match.app_name == 'applications' %}active{% endif %}">
+                <i class="bi bi-boxes"></i> Applications
+            </a>
+            <a href="{% url 'dashboard:admin_customer_list' %}" class="sh-nav-link justify-content-between {% if 'admin_customer' in request.resolver_match.url_name %}active{% endif %}">
+                <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-people"></i> Customers</span>
+                {% if pending_customers_count %}
+                    <span class="badge text-bg-warning rounded-pill">{{ pending_customers_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'notifications:list' %}" class="sh-nav-link justify-content-between {% if request.resolver_match.app_name == 'notifications' %}active{% endif %}">
+                <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-bell"></i> Notifications</span>
+                {% if unread_notifications_count %}
+                    <span class="badge text-bg-primary rounded-pill">{{ unread_notifications_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'dashboard:admin_settings' %}" class="sh-nav-link {% if request.resolver_match.url_name == 'admin_settings' %}active{% endif %}">
+                <i class="bi bi-sliders"></i> Platform Settings
+            </a>
+            <hr class="border-secondary border-opacity-25 my-2">
+            <a href="{% url 'accounts:profile' %}" class="sh-nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                <i class="bi bi-person-gear"></i> Profile &amp; Security
+            </a>
+        </nav>
+        <div class="p-3 border-top border-secondary border-opacity-25">
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+                    <i class="bi bi-box-arrow-right"></i> Sign Out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Mobile Offcanvas Admin Sidebar -->
+    <div class="offcanvas offcanvas-start text-bg-dark d-lg-none" tabindex="-1" id="adminMobileSidebar">
+        <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title fw-bold">Support Hub Admin</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-1">
+            <a href="{% url 'dashboard:admin_home' %}" class="sh-nav-link text-white {% if request.resolver_match.url_name == 'admin_home' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> Overview
+            </a>
+            <a href="{% url 'dashboard:admin_analytics' %}" class="sh-nav-link text-white {% if request.resolver_match.url_name == 'admin_analytics' %}active{% endif %}">
+                <i class="bi bi-bar-chart-line"></i> Analytics
+            </a>
+            <a href="{% url 'tickets:admin_list' %}" class="sh-nav-link text-white {% if request.resolver_match.app_name == 'tickets' %}active{% endif %}">
+                <i class="bi bi-inboxes"></i> All Tickets
+            </a>
+            <a href="{% url 'applications:admin_list' %}" class="sh-nav-link text-white {% if request.resolver_match.app_name == 'applications' %}active{% endif %}">
+                <i class="bi bi-boxes"></i> Applications
+            </a>
+            <a href="{% url 'dashboard:admin_customer_list' %}" class="sh-nav-link text-white justify-content-between {% if 'admin_customer' in request.resolver_match.url_name %}active{% endif %}">
+                <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-people"></i> Customers</span>
+                {% if pending_customers_count %}
+                    <span class="badge text-bg-warning rounded-pill">{{ pending_customers_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'notifications:list' %}" class="sh-nav-link text-white justify-content-between {% if request.resolver_match.app_name == 'notifications' %}active{% endif %}">
+                <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-bell"></i> Notifications</span>
+                {% if unread_notifications_count %}
+                    <span class="badge text-bg-primary rounded-pill">{{ unread_notifications_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'dashboard:admin_settings' %}" class="sh-nav-link text-white {% if request.resolver_match.url_name == 'admin_settings' %}active{% endif %}">
+                <i class="bi bi-sliders"></i> Platform Settings
+            </a>
+            <a href="{% url 'accounts:profile' %}" class="sh-nav-link text-white {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                <i class="bi bi-person-gear"></i> Profile &amp; Security
+            </a>
+            <hr class="border-secondary">
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm w-100">Sign Out</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="sh-main">
+        <header class="sh-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminMobileSidebar">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <form method="get" action="{% url 'tickets:admin_list' %}" class="sh-topbar-search d-none d-md-flex">
+                    <i class="bi bi-search text-secondary small"></i>
+                    <input type="text" name="q" placeholder="Search tickets, customers, or #..." aria-label="Search tickets">
+                </form>
+                <span class="fw-semibold text-secondary small text-uppercase d-md-none">Admin Console</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-outline-secondary position-relative" title="Notifications">
+                    <i class="bi bi-bell"></i>
+                    {% if unread_notifications_count %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary">
+                            {{ unread_notifications_count }}
+                        </span>
+                    {% endif %}
+                </a>
+                <span class="badge text-bg-dark">Owner</span>
+                <a href="{% url 'accounts:profile' %}" class="text-decoration-none text-dark d-flex align-items-center gap-2">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" alt="Avatar" class="sh-avatar">
+                    {% else %}
+                        <span class="sh-avatar">{{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}</span>
+                    {% endif %}
+                    <span class="d-none d-sm-inline small fw-medium">{{ request.user.display_name }}</span>
+                </a>
+            </div>
+        </header>
+
+        <main class="sh-content">
+            {% include "includes/messages.html" %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}

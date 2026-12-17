@@ -1,0 +1,16 @@
+{% extends "layouts/auth_base.html" %}
+
+{% block title %}Registration Closed{% endblock %}
+
+{% block auth_content %}
+<div class="text-center py-3">
+    <div class="mb-3 text-warning">
+        <i class="bi bi-lock-fill fs-1"></i>
+    </div>
+    <h2 class="h4 fw-bold mb-2">Customer Registration Disabled</h2>
+    <p class="text-secondary small mb-4">
+        Self-registration is currently disabled by the platform administrator. Please contact support to request an account.
+    </p>
+    <a href="{% url 'accounts:login' %}" class="btn btn-primary">Return to Sign In</a>
+</div>
+{% endblock %}

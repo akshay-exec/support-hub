@@ -1,0 +1,234 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Analytics & Reports{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Analytics &amp; Reports</h1>
+        <p class="text-secondary small mb-0">Track ticket volume, priority distribution, application trends, and resolution performance.</p>
+    </div>
+    <a href="{% url 'dashboard:admin_tickets_export_csv' %}{% if selected_app %}?application={{ selected_app|urlencode }}{% endif %}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2">
+        <i class="bi bi-download"></i> Export CSV
+    </a>
+</div>
+
+<div class="sh-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <select name="days" class="form-select form-select-sm">
+                <option value="7" {% if selected_days == '7' %}selected{% endif %}>Last 7 days</option>
+                <option value="30" {% if selected_days == '30' %}selected{% endif %}>Last 30 days</option>
+                <option value="90" {% if selected_days == '90' %}selected{% endif %}>Last 90 days</option>
+                <option value="365" {% if selected_days == '365' %}selected{% endif %}>Last 12 months</option>
+                <option value="all" {% if selected_days == 'all' %}selected{% endif %}>All time</option>
+            </select>
+        </div>
+        <div class="col-md-5">
+            <select name="application" class="form-select form-select-sm">
+                <option value="">All applications</option>
+                {% for app in applications %}
+                    <option value="{{ app.slug }}" {% if selected_app == app.slug %}selected{% endif %}>{{ app.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+            {% if selected_days != '30' or selected_app %}
+                <a href="{% url 'dashboard:admin_analytics' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="sh-card p-3">
+            <div class="text-secondary small">Tickets in Range</div>
+            <div class="fs-3 fw-bold">{{ analytics.summary.total_tickets }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sh-card p-3">
+            <div class="text-secondary small">Open</div>
+            <div class="fs-3 fw-bold text-primary">{{ analytics.summary.open_count }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sh-card p-3">
+            <div class="text-secondary small">Fixed / Closed</div>
+            <div class="fs-3 fw-bold text-success">{{ analytics.summary.resolved_count }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sh-card p-3">
+            <div class="text-secondary small">Avg. Resolution Time</div>
+            <div class="fs-3 fw-bold">
+                {% if analytics.summary.avg_resolution_hours != None %}
+                    {{ analytics.summary.avg_resolution_hours }}h
+                {% else %}
+                    —
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="sh-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3">Daily Ticket Volume</h2>
+            <div style="height: 260px;">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="sh-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3">By Status</h2>
+            <div style="height: 260px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="sh-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3">By Priority</h2>
+            <div style="height: 240px;">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="sh-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3">By Category</h2>
+            <div style="height: 240px;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sh-card">
+    <div class="p-3 px-4 border-bottom">
+        <h2 class="h6 fw-bold mb-0">Application Breakdown</h2>
+    </div>
+    {% if analytics.app_rows %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Application</th>
+                    <th>Total Tickets</th>
+                    <th>Open</th>
+                    <th class="pe-4">Fixed / Closed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in analytics.app_rows %}
+                <tr>
+                    <td class="ps-4 fw-semibold">{{ row.application__name }}</td>
+                    <td>{{ row.total }}</td>
+                    <td class="text-primary fw-medium">{{ row.open_count }}</td>
+                    <td class="text-success fw-medium pe-4">{{ row.resolved_count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center text-secondary small">No ticket data for the selected filters.</div>
+    {% endif %}
+</div>
+
+{{ charts_data|json_script:"analytics-charts-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const dataEl = document.getElementById("analytics-charts-data");
+    if (!dataEl || typeof Chart === "undefined") return;
+    const charts = JSON.parse(dataEl.textContent);
+
+    new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+            labels: charts.trend.labels,
+            datasets: [{
+                label: "Tickets",
+                data: charts.trend.data,
+                borderColor: "#1a73e8",
+                backgroundColor: "rgba(26, 115, 232, 0.12)",
+                tension: 0.35,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    new Chart(document.getElementById("statusChart"), {
+        type: "doughnut",
+        data: {
+            labels: charts.status.labels,
+            datasets: [{
+                data: charts.status.data,
+                backgroundColor: ["#1a73e8", "#00acc1", "#f9ab00", "#5f6368", "#1e8e3e", "#3c4043", "#d93025", "#fbbc04"]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+    });
+
+    new Chart(document.getElementById("priorityChart"), {
+        type: "bar",
+        data: {
+            labels: charts.priority.labels,
+            datasets: [{
+                label: "Tickets",
+                data: charts.priority.data,
+                backgroundColor: ["#9aa0a6", "#1a73e8", "#f9ab00", "#d93025"],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    new Chart(document.getElementById("categoryChart"), {
+        type: "bar",
+        data: {
+            labels: charts.category.labels,
+            datasets: [{
+                label: "Tickets",
+                data: charts.category.data,
+                backgroundColor: ["#1a73e8", "#d93025", "#9334e6", "#1e8e3e"],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+});
+</script>
+{% endblock %}

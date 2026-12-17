@@ -1,0 +1,96 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}{% if is_edit %}Edit {{ application.name }}{% else %}Add Application{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 780px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">{% if is_edit %}Edit Application{% else %}Add Application{% endif %}</h1>
+            <p class="text-secondary small mb-0">
+                {% if is_edit %}Update details, version, or release information for {{ application.name }}.{% else %}Register a new software application supported in Support Hub.{% endif %}
+            </p>
+        </div>
+        <a href="{% url 'applications:admin_list' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Back to Applications
+        </a>
+    </div>
+
+    <div class="sh-card p-4">
+        <form method="post" enctype="multipart/form-data" novalidate data-loading-form>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger small py-2">
+                    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-8">
+                    <label for="{{ form.name.id_for_label }}" class="form-label small fw-medium">Application Name *</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <div class="text-danger small mt-1">{{ form.name.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.current_version.id_for_label }}" class="form-label small fw-medium">Current Version *</label>
+                    {{ form.current_version }}
+                    {% if form.current_version.errors %}
+                        <div class="text-danger small mt-1">{{ form.current_version.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="{{ form.slug.id_for_label }}" class="form-label small fw-medium">Slug</label>
+                {{ form.slug }}
+                <div class="form-text">Unique URL identifier. Leave blank to generate automatically from the name.</div>
+                {% if form.slug.errors %}
+                    <div class="text-danger small mt-1">{{ form.slug.errors|striptags }}</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="{{ form.description.id_for_label }}" class="form-label small fw-medium">Description</label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="text-danger small mt-1">{{ form.description.errors|striptags }}</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="{{ form.release_info.id_for_label }}" class="form-label small fw-medium">Release Information (Optional)</label>
+                {{ form.release_info }}
+                {% if form.release_info.errors %}
+                    <div class="text-danger small mt-1">{{ form.release_info.errors|striptags }}</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="{{ form.logo.id_for_label }}" class="form-label small fw-medium">Application Logo / Icon</label>
+                {{ form.logo }}
+                <div class="form-text">PNG, JPG, JPEG, or WEBP up to 2 MB.</div>
+                {% if form.logo.errors %}
+                    <div class="text-danger small mt-1">{{ form.logo.errors|striptags }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-check form-switch mb-4">
+                {{ form.is_active }}
+                <label class="form-check-label small" for="{{ form.is_active.id_for_label }}">
+                    Active (visible to customers when submitting tickets)
+                </label>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary" data-loading-text="Saving...">
+                    {% if is_edit %}Save Changes{% else %}Create Application{% endif %}
+                </button>
+                <a href="{% url 'applications:admin_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

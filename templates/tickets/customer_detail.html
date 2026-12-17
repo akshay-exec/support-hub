@@ -1,0 +1,208 @@
+{% extends "layouts/customer_base.html" %}
+{% load ticket_badges %}
+
+{% block title %}{{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 1120px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <a href="{% url 'tickets:customer_list' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to My Tickets
+        </a>
+        {% if ticket.can_reopen %}
+            <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#reopenTicketModal">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reopen Ticket
+            </button>
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="sh-card p-4 mb-4">
+                <div class="pb-3 mb-3 border-bottom">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="badge text-bg-light border font-monospace">{{ ticket.ticket_number }}</span>
+                        {% status_badge ticket %}
+                        {% priority_badge ticket %}
+                        <span class="badge text-bg-light border">{{ ticket.get_category_display }}</span>
+                    </div>
+                    <h1 class="h4 fw-bold mb-1">{{ ticket.subject }}</h1>
+                    <div class="text-secondary small">
+                        Application: <strong>{{ ticket.application.name }}</strong>
+                        {% if ticket.app_version %}(v{{ ticket.app_version }}){% endif %}
+                        &middot; Submitted {{ ticket.created_at|date:"M d, Y H:i" }}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h2 class="h6 fw-semibold text-uppercase text-secondary mb-2">Description</h2>
+                    <div class="p-3 bg-light rounded-3 border small">
+                        {{ ticket.description|linebreaksbr }}
+                    </div>
+                </div>
+
+                {% if ticket.expected_result or ticket.actual_result %}
+                <div class="row g-3 mb-4">
+                    {% if ticket.expected_result %}
+                    <div class="col-md-6">
+                        <h2 class="h6 fw-semibold text-uppercase text-secondary mb-2">Expected Result</h2>
+                        <div class="p-3 bg-light rounded-3 border small">{{ ticket.expected_result|linebreaksbr }}</div>
+                    </div>
+                    {% endif %}
+                    {% if ticket.actual_result %}
+                    <div class="col-md-6">
+                        <h2 class="h6 fw-semibold text-uppercase text-secondary mb-2">Actual Result</h2>
+                        <div class="p-3 bg-light rounded-3 border small">{{ ticket.actual_result|linebreaksbr }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if attachments %}
+                <div>
+                    <h2 class="h6 fw-semibold text-uppercase text-secondary mb-2">
+                        Attachments ({{ attachments|length }})
+                    </h2>
+                    {% include "tickets/includes/attachment_list.html" with attachments=attachments %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Discussion Thread -->
+            <div class="sh-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3">Conversation History</h2>
+
+                {% if comments %}
+                <div class="d-flex flex-column gap-3 mb-4">
+                    {% for comment in comments %}
+                    <div class="p-3 rounded-3 border {% if comment.author.is_admin %}bg-primary bg-opacity-10 border-primary border-opacity-25{% else %}bg-white{% endif %}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-semibold small">{{ comment.author.display_name }}</span>
+                                {% if comment.author.is_admin %}
+                                    <span class="badge text-bg-primary">Administrator</span>
+                                {% else %}
+                                    <span class="badge text-bg-light border">You</span>
+                                {% endif %}
+                            </div>
+                            <span class="text-secondary small">{{ comment.created_at|date:"M d, Y H:i" }}</span>
+                        </div>
+                        <div class="small text-body">{{ comment.body|linebreaksbr }}</div>
+                        {% with comment_files=comment.attachments.all %}
+                            {% include "tickets/includes/attachment_list.html" with attachments=comment_files %}
+                        {% endwith %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-4 text-center bg-light rounded-3 border mb-4">
+                    <p class="text-secondary small mb-0">No replies yet. Add a message below if you have extra details to share.</p>
+                </div>
+                {% endif %}
+
+                {% if can_reply %}
+                <form method="post" enctype="multipart/form-data" novalidate data-loading-form>
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ reply_form.body.id_for_label }}" class="form-label small fw-medium">Add Reply *</label>
+                        {{ reply_form.body }}
+                        {% if reply_form.body.errors %}
+                            <div class="text-danger small mt-1">{{ reply_form.body.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ reply_form.attachments.id_for_label }}" class="form-label small fw-medium">Attach Files (Optional)</label>
+                        {{ reply_form.attachments }}
+                        <div class="form-text">PNG, JPG, JPEG, PDF, TXT, LOG, MP4 up to {{ max_attachment_mb }} MB each.</div>
+                        {% if reply_form.attachments.errors %}
+                            <div class="text-danger small mt-1">{{ reply_form.attachments.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-loading-text="Sending...">
+                        <i class="bi bi-reply me-1"></i> Post Reply
+                    </button>
+                </form>
+                {% else %}
+                <div class="alert alert-secondary small mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>
+                        Replies are disabled while this ticket is <strong>{{ ticket.get_status_display }}</strong>.
+                        {% if ticket.can_reopen %}Reopen the ticket if the issue persists.{% endif %}
+                    </span>
+                    {% if ticket.can_reopen %}
+                        <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#reopenTicketModal">
+                            Reopen Ticket
+                        </button>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="sh-card p-4 mb-4">
+                <h2 class="h6 fw-semibold text-uppercase text-secondary mb-3">Ticket Summary</h2>
+                <dl class="row small mb-0 g-2">
+                    <dt class="col-5 text-secondary">Ticket #</dt>
+                    <dd class="col-7 fw-medium font-monospace mb-1">{{ ticket.ticket_number }}</dd>
+                    <dt class="col-5 text-secondary">Status</dt>
+                    <dd class="col-7 mb-1">{{ ticket.get_status_display }}</dd>
+                    <dt class="col-5 text-secondary">Priority</dt>
+                    <dd class="col-7 mb-1">{{ ticket.get_priority_display }}</dd>
+                    <dt class="col-5 text-secondary">Created</dt>
+                    <dd class="col-7 mb-1">{{ ticket.created_at|date:"M d, Y H:i" }}</dd>
+                    <dt class="col-5 text-secondary">Updated</dt>
+                    <dd class="col-7 mb-0">{{ ticket.updated_at|date:"M d, Y H:i" }}</dd>
+                </dl>
+            </div>
+
+            <div class="sh-card p-4">
+                <h2 class="h6 fw-semibold text-uppercase text-secondary mb-3">Activity Timeline</h2>
+                {% if history_entries %}
+                <ul class="list-unstyled small mb-0 d-grid gap-3">
+                    {% for item in history_entries %}
+                    <li class="border-start border-2 ps-3">
+                        <div class="fw-semibold">{{ item.get_action_display }}</div>
+                        {% if item.description %}
+                            <div class="text-secondary">{{ item.description }}</div>
+                        {% endif %}
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            {{ item.created_at|date:"M d, Y H:i" }}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-secondary small mb-0">No activity recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if ticket.can_reopen %}
+<div class="modal fade" id="reopenTicketModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="{% url 'tickets:customer_reopen' ticket.ticket_number %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Reopen {{ ticket.ticket_number }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-secondary">
+                        Reopening will change this ticket's status to <strong>Reopened</strong> and notify the administrator.
+                    </p>
+                    <label for="reopenReason" class="form-label small fw-medium">Reason (Optional)</label>
+                    <textarea name="reason" id="reopenReason" rows="3" class="form-control" placeholder="Explain why the issue needs further attention..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning btn-sm">Confirm Reopen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

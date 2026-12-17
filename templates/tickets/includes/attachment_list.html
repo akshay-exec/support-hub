@@ -1,0 +1,24 @@
+{% if attachments %}
+<div class="d-flex flex-wrap gap-2 mt-2">
+    {% for att in attachments %}
+    <div class="border rounded-3 bg-light p-2 d-flex align-items-center gap-2" style="max-width: 280px;">
+        {% if att.content_type == "image/png" or att.content_type == "image/jpeg" %}
+            <a href="{% url 'tickets:attachment_download' att.id %}?inline=1" target="_blank" rel="noopener">
+                <img src="{% url 'tickets:attachment_download' att.id %}?inline=1" alt="{{ att.original_filename }}" class="rounded object-fit-cover border" width="36" height="36">
+            </a>
+        {% else %}
+            <span class="rounded bg-white border d-inline-flex align-items-center justify-content-center text-secondary" style="width: 36px; height: 36px;">
+                <i class="bi bi-file-earmark-text"></i>
+            </span>
+        {% endif %}
+        <div class="min-w-0 flex-grow-1">
+            <div class="small fw-medium text-truncate" title="{{ att.original_filename }}">{{ att.original_filename }}</div>
+            <div class="text-secondary" style="font-size: 0.72rem;">{{ att.file_size|filesizeformat }}</div>
+        </div>
+        <a href="{% url 'tickets:attachment_download' att.id %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Download {{ att.original_filename }}">
+            <i class="bi bi-download"></i>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

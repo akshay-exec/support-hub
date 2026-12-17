@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied{% endblock %}
+
+{% block layout %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-4">
+    <div class="sh-card p-5 text-center" style="max-width: 440px;">
+        <div class="text-danger mb-3">
+            <i class="bi bi-shield-exclamation fs-1"></i>
+        </div>
+        <h1 class="h4 fw-bold mb-2">403 — Access Denied</h1>
+        <p class="text-secondary small mb-4">
+            You do not have permission to view this resource.
+        </p>
+        <a href="{% url 'dashboard:home' %}" class="btn btn-primary">Return to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

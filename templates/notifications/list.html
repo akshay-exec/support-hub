@@ -1,0 +1,95 @@
+{% extends base_template %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 920px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Notifications</h1>
+            <p class="text-secondary small mb-0">
+                Stay updated on ticket submissions, replies, and status updates.
+                {% if unread_count %}
+                    <span class="badge text-bg-primary ms-1">{{ unread_count }} unread</span>
+                {% endif %}
+            </p>
+        </div>
+        {% if unread_count %}
+        <form method="post" action="{% url 'notifications:mark_all_read' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-check2-all me-1"></i> Mark All as Read
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="sh-card">
+        <div class="p-3 border-bottom d-flex gap-2">
+            <a href="{% url 'notifications:list' %}" class="btn btn-sm {% if filter_mode != 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                All ({{ total_count }})
+            </a>
+            <a href="{% url 'notifications:list' %}?filter=unread" class="btn btn-sm {% if filter_mode == 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                Unread ({{ unread_count }})
+            </a>
+        </div>
+
+        {% if notifications %}
+        <div class="list-group list-group-flush">
+            {% for notif in notifications %}
+            <div class="list-group-item p-3 p-md-4 {% if not notif.is_read %}bg-primary bg-opacity-10{% endif %}">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div class="flex-grow-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            {% if not notif.is_read %}
+                                <span class="badge text-bg-primary">New</span>
+                            {% endif %}
+                            <span class="badge text-bg-light border">{{ notif.get_event_type_display }}</span>
+                            {% if notif.email_sent %}
+                                <span class="text-success small" title="Email notification delivered">
+                                    <i class="bi bi-envelope-check"></i>
+                                </span>
+                            {% endif %}
+                            <span class="text-secondary small">{{ notif.created_at|date:"M d, Y H:i" }}</span>
+                        </div>
+                        <h2 class="h6 fw-bold mb-1">{{ notif.title }}</h2>
+                        <p class="small text-secondary mb-0">{{ notif.message }}</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        {% if notif.ticket %}
+                            <a href="{% url 'notifications:open' notif.id %}" class="btn btn-sm btn-primary">
+                                View Ticket
+                            </a>
+                        {% endif %}
+                        {% if not notif.is_read %}
+                            <form method="post" action="{% url 'notifications:mark_read' notif.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mark as read">
+                                    <i class="bi bi-check2"></i>
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% include "includes/pagination.html" %}
+        {% else %}
+        <div class="p-5 text-center">
+            <div class="text-secondary mb-2"><i class="bi bi-bell-slash fs-1"></i></div>
+            <h2 class="h5 fw-semibold mb-1">
+                {% if filter_mode == 'unread' %}No unread notifications{% else %}No notifications yet{% endif %}
+            </h2>
+            <p class="text-secondary small mb-0">
+                {% if filter_mode == 'unread' %}
+                    You're all caught up!
+                {% else %}
+                    Notifications will appear here when tickets are created or updated.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

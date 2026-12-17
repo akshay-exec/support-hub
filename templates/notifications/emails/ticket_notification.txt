@@ -1,0 +1,13 @@
+Hello {{ recipient.display_name }},
+
+{{ title }}
+
+{{ message }}
+{% if ticket %}
+Ticket Number: {{ ticket.ticket_number }}
+Application: {{ ticket.application.name }}
+Current Status: {{ ticket.get_status_display }}
+Priority: {{ ticket.get_priority_display }}
+{% endif %}
+Regards,
+{{ platform_name }}

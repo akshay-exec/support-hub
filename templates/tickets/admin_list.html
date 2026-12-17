@@ -1,0 +1,146 @@
+{% extends "layouts/admin_base.html" %}
+{% load ticket_badges %}
+
+{% block title %}All Tickets{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">All Tickets</h1>
+        <p class="text-secondary small mb-0">Monitor, search, and filter all customer-submitted issues across applications.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge text-bg-light border px-3 py-2">{{ total_filtered }} matching ticket{{ total_filtered|pluralize }}</span>
+        <a href="{% url 'dashboard:admin_tickets_export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<div class="sh-card">
+    <div class="p-3 border-bottom">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-lg-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                    <input type="text" name="q" value="{{ filters.q }}" class="form-control border-start-0" placeholder="Ticket #, subject, or customer...">
+                </div>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <select name="application" class="form-select form-select-sm">
+                    <option value="">All applications</option>
+                    {% for app in applications %}
+                        <option value="{{ app.slug }}" {% if filters.application == app.slug %}selected{% endif %}>{{ app.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All statuses</option>
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <select name="priority" class="form-select form-select-sm">
+                    <option value="">All priorities</option>
+                    {% for val, label in priority_choices %}
+                        <option value="{{ val }}" {% if filters.priority == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-3">
+                <select name="customer" class="form-select form-select-sm">
+                    <option value="">All customers</option>
+                    {% for cust in customers %}
+                        <option value="{{ cust.id }}" {% if filters.customer == cust.id|stringformat:"s" %}selected{% endif %}>{{ cust.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All categories</option>
+                    {% for val, label in category_choices %}
+                        <option value="{{ val }}" {% if filters.category == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control form-control-sm" title="From date">
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <input type="date" name="date_to" value="{{ filters.date_to }}" class="form-control form-control-sm" title="To date">
+            </div>
+            <div class="col-md-3 col-lg-3">
+                <select name="sort" class="form-select form-select-sm">
+                    {% for val, label in sort_choices %}
+                        <option value="{{ val }}" {% if filters.sort == val %}selected{% endif %}>Sort: {{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Apply Filters</button>
+                {% if filters.q or filters.status or filters.priority or filters.category or filters.application or filters.customer or filters.date_from or filters.date_to or filters.sort != '-created_at' %}
+                    <a href="{% url 'tickets:admin_list' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    {% if tickets %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Ticket</th>
+                    <th>Customer</th>
+                    <th>Application</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th class="pe-4">Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                <tr>
+                    <td class="ps-4">
+                        <a href="{% url 'tickets:admin_detail' ticket.ticket_number %}" class="text-decoration-none fw-semibold d-block">
+                            {{ ticket.ticket_number }}
+                        </a>
+                        <div class="small text-dark">{{ ticket.subject|truncatechars:60 }}</div>
+                    </td>
+                    <td class="small">
+                        <div class="fw-medium">{{ ticket.customer.display_name }}</div>
+                        <div class="text-secondary">{{ ticket.customer.email }}</div>
+                    </td>
+                    <td class="small">
+                        <div>{{ ticket.application.name }}</div>
+                        {% if ticket.app_version %}
+                            <span class="text-secondary">v{{ ticket.app_version }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{% priority_badge ticket %}</td>
+                    <td>{% status_badge ticket %}</td>
+                    <td class="small text-secondary pe-4">{{ ticket.created_at|date:"M d, Y H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/pagination.html" %}
+    {% else %}
+    <div class="p-5 text-center">
+        <div class="text-secondary mb-2"><i class="bi bi-inboxes fs-1"></i></div>
+        <h2 class="h5 fw-semibold mb-1">No tickets found</h2>
+        <p class="text-secondary small mb-0">
+            {% if filters.q or filters.status or filters.priority or filters.application or filters.customer %}
+                No tickets match the current search or filter settings.
+            {% else %}
+                No customer tickets have been submitted yet.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

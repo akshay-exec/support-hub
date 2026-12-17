@@ -1,0 +1,120 @@
+{% extends "layouts/admin_base.html" %}
+{% load ticket_badges %}
+
+{% block title %}{{ customer.display_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 1080px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <a href="{% url 'dashboard:admin_customer_list' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Customers
+        </a>
+        <div class="d-flex gap-2">
+            {% if customer.is_active and not customer.is_approved %}
+                <form method="post" action="{% url 'dashboard:admin_customer_approve' customer.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="detail">
+                    <button type="submit" class="btn btn-sm btn-success">
+                        <i class="bi bi-check-lg"></i> Approve Customer
+                    </button>
+                </form>
+                <form method="post" action="{% url 'dashboard:admin_customer_reject' customer.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="detail">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                </form>
+            {% else %}
+                <form method="post" action="{% url 'dashboard:admin_customer_toggle_active' customer.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="detail">
+                    <button type="submit" class="btn btn-sm {% if customer.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                        {% if customer.is_active %}Deactivate Account{% else %}Activate Account{% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="sh-card p-4">
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                    <span class="sh-avatar sh-avatar-lg">{{ customer.first_name|slice:":1"|upper }}{{ customer.last_name|slice:":1"|upper }}</span>
+                    <div>
+                        <h1 class="h5 fw-bold mb-1">{{ customer.display_name }}</h1>
+                        {% if not customer.is_active %}
+                            <span class="badge text-bg-secondary bg-opacity-10 text-secondary border">Inactive</span>
+                        {% elif not customer.is_approved %}
+                            <span class="badge text-bg-warning">Pending Approval</span>
+                        {% else %}
+                            <span class="badge text-bg-success bg-opacity-10 text-success border border-success border-opacity-25">Active</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <dl class="row small mb-0 g-2">
+                    <dt class="col-4 text-secondary">Email</dt>
+                    <dd class="col-8 text-break">{{ customer.email }}</dd>
+                    <dt class="col-4 text-secondary">Company</dt>
+                    <dd class="col-8">{{ customer.company_name|default:"—" }}</dd>
+                    <dt class="col-4 text-secondary">Phone</dt>
+                    <dd class="col-8">{{ customer.phone|default:"—" }}</dd>
+                    <dt class="col-4 text-secondary">Joined</dt>
+                    <dd class="col-8">{{ customer.date_joined|date:"M d, Y" }}</dd>
+                    <dt class="col-4 text-secondary">Total Tickets</dt>
+                    <dd class="col-8 fw-bold">{{ ticket_counts.total }}</dd>
+                    <dt class="col-4 text-secondary">Open</dt>
+                    <dd class="col-8 text-primary fw-semibold">{{ ticket_counts.open_count }}</dd>
+                    <dt class="col-4 text-secondary">Resolved</dt>
+                    <dd class="col-8 text-success fw-semibold">{{ ticket_counts.resolved_count }}</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="sh-card">
+                <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                    <h2 class="h6 fw-bold mb-0">Customer Ticket History</h2>
+                    <a href="{% url 'tickets:admin_list' %}?customer={{ customer.id }}" class="small text-decoration-none">
+                        Filter in All Tickets &rarr;
+                    </a>
+                </div>
+                {% if tickets %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Ticket</th>
+                                <th>Application</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th class="pe-4">Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in tickets %}
+                            <tr>
+                                <td class="ps-4">
+                                    <a href="{% url 'tickets:admin_detail' ticket.ticket_number %}" class="fw-semibold text-decoration-none d-block">
+                                        {{ ticket.ticket_number }}
+                                    </a>
+                                    <div class="small text-dark">{{ ticket.subject|truncatechars:45 }}</div>
+                                </td>
+                                <td class="small text-secondary">{{ ticket.application.name }}</td>
+                                <td>{% priority_badge ticket %}</td>
+                                <td>{% status_badge ticket %}</td>
+                                <td class="small text-secondary pe-4">{{ ticket.created_at|date:"M d, Y" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-5 text-center text-secondary small">
+                    This customer has not submitted any tickets yet.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
